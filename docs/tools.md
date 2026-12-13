@@ -36,7 +36,7 @@ Call `event_get` with `calendar_id` and `event_id`, then pass its exact `revisio
 {"calendar_id":"CALENDAR_ID","event_id":"EVENT_ID","expected_revision":"REVISION","title":"Dentist follow-up"}
 ```
 
-This is an `event_update` argument object. Omitted fields are preserved. For `event_delete`, supply only those three identity/revision fields. Deletion is irreversible. Both tools refuse unverifiable signatures and events organized by others. Meetings you organize with guests require `send_update_notice: false` for edits or `send_cancellation_notice: false` for deletion. Neither tool sends email. Recurring rescheduling is unsupported.
+This is an `event_update` argument object. Omitted fields are preserved. For `event_delete` on a non-recurring event without guests, supply only those three identity/revision fields. For a recurring event, confirm the intended [deletion scope](#recurring-deletion-scopes) first. Deletion is irreversible. Both tools refuse unverifiable signatures and events organized by others. Meetings you organize with guests require `send_update_notice: false` for edits or `send_cancellation_notice: false` for deletion. Neither tool sends email. Recurring rescheduling is unsupported.
 
 ## Monitor changes
 

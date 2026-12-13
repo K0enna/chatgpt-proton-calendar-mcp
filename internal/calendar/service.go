@@ -833,7 +833,7 @@ func (s *Service) editedObject(e opened, ck *proton.CalendarKeys, reminderMinute
 type DeleteInput struct {
 	Scope                  string `json:"scope,omitempty" jsonschema:"single (default), all, or future. all deletes the entire series including stored exceptions; future deletes the chosen occurrence and all later occurrences."`
 	SendCancellationNotice *bool  `json:"send_cancellation_notice,omitempty" jsonschema:"For meetings you organize with guests, explicitly set false to delete an occurrence without sending cancellation email. True is unsupported. Proton guests may still see calendar-sync changes; external guests may retain old copies."`
-	Occurrence             string `json:"occurrence,omitempty" jsonschema:"Exact occurrence value from event_list. Required for recurring series; deletes only that occurrence. Use the series event_id and its latest revision."`
+	Occurrence             string `json:"occurrence,omitempty" jsonschema:"For recurring events, pass the exact occurrence from event_list for single or future. Omit occurrence for all. Use the series event_id and its latest revision."`
 	CalendarID             string `json:"calendar_id"`
 	EventID                string `json:"event_id"`
 	ExpectedRevision       string `json:"expected_revision"`
@@ -887,7 +887,7 @@ func (s *Service) Delete(ctx context.Context, in DeleteInput) (WriteResult, erro
 		return s.deleteOccurrence(ctx, in, e, ck)
 	}
 	if prop(e.model, "RRULE") != "" || len(e.model.Props.Values("RDATE")) > 0 || prop(e.model, "RECURRENCE-ID") != "" {
-		return WriteResult{}, errors.New("recurring-event deletion requires occurrence from event_list; whole-series deletion is not supported")
+		return WriteResult{}, errors.New("deleting a single recurring occurrence requires occurrence from event_list")
 	}
 	if hasParticipants(e) {
 		if _, err := preservedParticipants(e, ck); err != nil {
