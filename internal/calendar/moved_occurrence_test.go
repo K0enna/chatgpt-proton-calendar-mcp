@@ -72,12 +72,19 @@ func TestMovedOccurrenceCutoff(t *testing.T) {
 			query := ListInput{CalendarID: "calendar1", Start: stamp(displayed), End: stamp(displayed.Add(time.Hour))}
 			only, err := f.service.List(ctx, query)
 			must(err)
-			if only.Total != 1 || only.Events[0].ID != "override1" || only.Events[0].SeriesEventID != "event1" ||
+			if only.Total != 1 || only.Events[0].ID != "override1" || only.Events[0].SeriesEventID != "" ||
 				only.Events[0].Revision == e.event.Revision {
 				t.Fatal("wrong exception or master identity")
 			}
+			// The complete UID lookup can see a second master outside the listed window.
+			second := f.raw
+			second.ID = "other-master"
+			f.series = []RawEvent{f.raw, override, second}
+			if _, err := f.service.Get(ctx, "calendar1", only.Events[0].ID); err == nil {
+				t.Fatal("accepted a second recurring master outside the window")
+			}
 			// A standalone record with the same signed UID must not become a master
-			// or allow an ambiguous list to advertise an editable ID.
+			// or allow a window to imply a unique master.
 			e.shared[0].Props.Del("RECURRENCE-ID")
 			a, err = renderCard(e.shared[0])
 			must(err)
@@ -103,7 +110,7 @@ func TestMovedOccurrenceCutoff(t *testing.T) {
 			if _, err := f.service.Get(ctx, "calendar1", "override1"); err == nil {
 				t.Error("standalone master accepted")
 			}
-			// Some windows return the exception without its master. Resolve it on demand.
+			// Even a window containing only one candidate cannot establish uniqueness.
 			f.series = []RawEvent{override}
 			narrow, err := f.service.List(ctx, query)
 			must(err)
@@ -114,7 +121,7 @@ func TestMovedOccurrenceCutoff(t *testing.T) {
 				t.Fatal("missing master accepted")
 			}
 			f.series = []RawEvent{f.raw, override}
-			resolved, err := f.service.Get(ctx, "calendar1", "override1")
+			resolved, err := f.service.Get(ctx, "calendar1", only.Events[0].ID)
 			must(err)
 			if resolved.ID != "override1" || resolved.SeriesEventID != "event1" {
 				t.Fatal("failed to resolve series")

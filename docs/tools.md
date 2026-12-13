@@ -8,7 +8,7 @@ Call `capabilities` first to see this deployment's version and supported workflo
 {"calendar_id":"CALENDAR_ID","start":"2026-10-12T00:00:00+03:00","end":"2026-10-19T00:00:00+03:00","limit":100}
 ```
 
-`event_list` expands recurring occurrences. Continue with `next_offset` if `has_more` is true. For a separately edited occurrence, `id` and `revision` belong to the exception. Use `series_event_id` to read the master. If the master is outside the result, call `event_get` on the exception to resolve it. Stop if the series is ambiguous. Never interpret a failed or incomplete query as an empty/free calendar.
+`event_list` expands recurring occurrences. Continue with `next_offset` if `has_more` is true. For a separately edited occurrence, `id` and `revision` belong to the exception. Call `event_get` on the exception and use its `series_event_id` to read the master. A date window cannot prove that only one master exists. Stop if the series is ambiguous. Never interpret a failed or incomplete query as an empty/free calendar.
 
 ## Create
 

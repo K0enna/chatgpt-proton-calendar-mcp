@@ -278,9 +278,6 @@ func recurringMaster(e opened) bool {
 func expand(ctx context.Context, stored []opened, from, to time.Time, loc *time.Location) ([]Event, error) {
 	var result []Event
 	overrides := map[string]bool{}
-	// A stored exception has its own ID and revision. Supply the series ID
-	// only when a single verified master is in this calendar's result set.
-	masters := map[string]string{}
 	for _, e := range stored {
 		if p := e.model.Props.Get("RECURRENCE-ID"); p != nil {
 			if p.Params.Get("RANGE") != "" {
@@ -291,12 +288,6 @@ func expand(ctx context.Context, stored []opened, from, to time.Time, loc *time.
 				return nil, errors.New("invalid recurrence override")
 			}
 			overrides[prop(e.model, "UID")+"/"+d.UTC().Format(time.RFC3339)] = true
-		} else if e.event.UID != "" {
-			id := e.event.ID
-			if _, exists := masters[e.event.UID]; exists || !recurringMaster(e) {
-				id = ""
-			}
-			masters[e.event.UID] = id
 		}
 	}
 	for _, e := range stored {
@@ -313,9 +304,6 @@ func expand(ctx context.Context, stored []opened, from, to time.Time, loc *time.
 				if p := e.model.Props.Get("RECURRENCE-ID"); p != nil {
 					d, _ := p.DateTime(loc)
 					v.Occurrence = d.Format(time.RFC3339)
-					if v.Verified {
-						v.SeriesEventID = masters[v.UID]
-					}
 				}
 				result = append(result, v)
 			}
