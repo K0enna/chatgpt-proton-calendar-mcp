@@ -23,12 +23,12 @@ func TestAvailabilityOverMCP(t *testing.T) {
 		}
 		switch {
 		case in.Offset == 0 && in.Limit == 500:
-			return calendar.ListResult{Total: 2, HasMore: true, NextOffset: 1, Events: []calendar.Event{{
+			return calendar.ListResult{Total: 2, HasMore: true, NextOffset: 1, Snapshot: "page1", Events: []calendar.Event{{
 				Start: "2026-10-25T02:15:00+02:00", End: "2026-10-25T02:45:00+01:00", Timezone: "Europe/Berlin", Status: "tentative",
 				ID: "private-marker", Title: "private-marker", Location: "private-marker", Organizer: "private-marker",
 				Attendees: []calendar.Attendee{{Email: "private-marker"}}, Description: "private-marker", UID: "private-marker",
 			}}}, nil
-		case in.Offset == 1 && in.Limit == 1:
+		case in.Offset == 1 && in.Limit == 1 && in.Snapshot == "page1":
 			return calendar.ListResult{Total: 2, NextOffset: 2, Events: []calendar.Event{{
 				Start: "2026-10-26", End: "2026-10-27", AllDay: true, Verified: true, Timezone: "UTC", Status: "private-marker",
 			}}}, nil
@@ -52,6 +52,9 @@ func TestAvailabilityOverMCP(t *testing.T) {
 	call := func(id string, offset, limit int) *mcp.CallToolResult {
 		t.Helper()
 		args := map[string]any{"calendar_id": id, "start": start, "end": end, "offset": offset}
+		if offset == 1 {
+			args["snapshot"] = "page1"
+		}
 		if limit != 0 {
 			args["limit"] = limit
 		}
@@ -66,7 +69,7 @@ func TestAvailabilityOverMCP(t *testing.T) {
 		return r
 	}
 	for i, want := range []string{
-		`{"events":[{"start":"2026-10-25T02:15:00+02:00","end":"2026-10-25T02:45:00+01:00","all_day":false,"timezone":"Europe/Berlin","status":"TENTATIVE","verified":false}],"total":2,"has_more":true,"next_offset":1}`,
+		`{"events":[{"start":"2026-10-25T02:15:00+02:00","end":"2026-10-25T02:45:00+01:00","all_day":false,"timezone":"Europe/Berlin","status":"TENTATIVE","verified":false}],"total":2,"has_more":true,"next_offset":1,"snapshot":"page1"}`,
 		`{"events":[{"start":"2026-10-26","end":"2026-10-27","all_day":true,"timezone":"UTC","status":"UNKNOWN","verified":true}],"total":2,"has_more":false,"next_offset":2}`,
 		`{"events":[],"total":2,"has_more":false,"next_offset":2}`,
 	} {
