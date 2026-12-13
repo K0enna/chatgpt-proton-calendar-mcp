@@ -10,6 +10,8 @@ Call `capabilities` first to see this deployment's version and supported workflo
 
 `event_list` expands recurring occurrences. Continue with `next_offset` if `has_more` is true. A listed occurrence's `id` still names its stored series record; `event_get` reads that record. Never interpret a failed or incomplete query as an empty/free calendar.
 
+For scheduling, pass the same window to `event_availability` without `query`. It returns only occurrence times, timezone, all-day flag, status and signature verification. It does not mark every occurrence as busy. Unknown status values are reported as `UNKNOWN`. The tool uses the same calendar restrictions, recurrence expansion and pagination as `event_list`, with a default page size of 500. Request one window for related dates since each page fetches and decrypts the window again. Read all pages before inferring free time. Use `event_list` for full details or to identify a record to edit.
+
 ## Create
 
 ```json

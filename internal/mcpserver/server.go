@@ -37,6 +37,7 @@ func New(service *calendar.Service, logger *slog.Logger) *mcp.Server {
 		r, err := service.List(ctx, in)
 		return nil, r, err
 	})
+	addAvailabilityTool(s, read, service.List)
 	type getInput struct {
 		CalendarID string `json:"calendar_id"`
 		EventID    string `json:"event_id"`
