@@ -268,6 +268,11 @@ func recurrence(c *ical.Component, s, to time.Time, loc *time.Location) (*rrule.
 	return set, nil
 }
 
+func recurringMaster(e opened) bool {
+	return e.event.Verified && e.model.Props.Get("RECURRENCE-ID") == nil &&
+		(prop(e.model, "RRULE") != "" || len(e.model.Props.Values("RDATE")) != 0)
+}
+
 // expand preserves recurrence exceptions and overlays separately stored edits.
 // A query that exceeds a bound fails rather than silently losing occurrences.
 func expand(ctx context.Context, stored []opened, from, to time.Time, loc *time.Location) ([]Event, error) {
@@ -286,9 +291,9 @@ func expand(ctx context.Context, stored []opened, from, to time.Time, loc *time.
 				return nil, errors.New("invalid recurrence override")
 			}
 			overrides[prop(e.model, "UID")+"/"+d.UTC().Format(time.RFC3339)] = true
-		} else if e.event.UID != "" && (prop(e.model, "RRULE") != "" || len(e.model.Props.Values("RDATE")) != 0) {
+		} else if e.event.UID != "" {
 			id := e.event.ID
-			if _, exists := masters[e.event.UID]; exists || !e.event.Verified {
+			if _, exists := masters[e.event.UID]; exists || !recurringMaster(e) {
 				id = ""
 			}
 			masters[e.event.UID] = id

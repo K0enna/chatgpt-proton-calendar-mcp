@@ -76,6 +76,33 @@ func TestMovedOccurrenceCutoff(t *testing.T) {
 				only.Events[0].Revision == e.event.Revision {
 				t.Fatal("wrong exception or master identity")
 			}
+			// A standalone record with the same signed UID must not become a master
+			// or allow an ambiguous list to advertise an editable ID.
+			e.shared[0].Props.Del("RECURRENCE-ID")
+			a, err = renderCard(e.shared[0])
+			must(err)
+			standalone := f.raw
+			standalone.ID = "standalone"
+			standalone.SharedEvents, _, err = proton.MakeCards(a, b, ck.Encrypt, ck.Address.Write, ck.Calendar, f.raw.SharedKeyPacket)
+			must(err)
+			f.series = []RawEvent{f.raw, override, standalone}
+			ambiguous, err := f.service.List(ctx, query)
+			must(err)
+			if ambiguous.Total != 2 {
+				t.Fatal("expected two visible records")
+			}
+			for _, row := range ambiguous.Events {
+				if row.SeriesEventID != "" {
+					t.Error("ambiguous list advertised a master")
+				}
+			}
+			if _, err := f.service.Get(ctx, "calendar1", "override1"); err == nil {
+				t.Error("duplicate master accepted")
+			}
+			f.series = []RawEvent{standalone, override}
+			if _, err := f.service.Get(ctx, "calendar1", "override1"); err == nil {
+				t.Error("standalone master accepted")
+			}
 			// Some windows return the exception without its master. Resolve it on demand.
 			f.series = []RawEvent{override}
 			narrow, err := f.service.List(ctx, query)

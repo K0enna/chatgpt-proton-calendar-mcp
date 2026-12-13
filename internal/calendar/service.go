@@ -260,12 +260,12 @@ func (s *Service) Get(ctx context.Context, cal, id string) (Event, error) {
 		return Event{}, err
 	}
 	for _, record := range records {
-		if record.model.Props.Get("RECURRENCE-ID") == nil &&
-			(prop(record.model, "RRULE") != "" || len(record.model.Props.Values("RDATE")) != 0) {
+		if recurringMaster(record) {
 			e.event.SeriesEventID = record.event.ID
+			return e.event, nil
 		}
 	}
-	return e.event, nil
+	return Event{}, errors.New("series lookup found no recurring master")
 }
 
 type ListInput struct {
