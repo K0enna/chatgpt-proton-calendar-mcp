@@ -250,7 +250,22 @@ func (s *Service) Get(ctx context.Context, cal, id string) (Event, error) {
 		return Event{}, err
 	}
 	e, err := s.open(raw, ck)
-	return e.event, err
+	if err != nil || !e.event.Verified || e.model.Props.Get("RECURRENCE-ID") == nil {
+		return e.event, err
+	}
+	// A narrow window may contain the exception but no master. Resolve
+	// only on this explicit read, never by querying once per listed row.
+	records, err := s.loadSeries(ctx, e, ck)
+	if err != nil {
+		return Event{}, err
+	}
+	for _, record := range records {
+		if record.model.Props.Get("RECURRENCE-ID") == nil &&
+			(prop(record.model, "RRULE") != "" || len(record.model.Props.Values("RDATE")) != 0) {
+			e.event.SeriesEventID = record.event.ID
+		}
+	}
+	return e.event, nil
 }
 
 type ListInput struct {

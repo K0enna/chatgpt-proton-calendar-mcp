@@ -8,7 +8,7 @@ Call `capabilities` first to see this deployment's version and supported workflo
 {"calendar_id":"CALENDAR_ID","start":"2026-10-12T00:00:00+03:00","end":"2026-10-19T00:00:00+03:00","limit":100}
 ```
 
-`event_list` expands recurring occurrences. Continue with `next_offset` if `has_more` is true. A listed occurrence's `id` still names its stored series record; `event_get` reads that record. Never interpret a failed or incomplete query as an empty/free calendar.
+`event_list` expands recurring occurrences. Continue with `next_offset` if `has_more` is true. For a separately edited occurrence, `id` and `revision` belong to the exception. Use `series_event_id` to read the master. If the master is outside the result, call `event_get` on the exception to resolve it. Stop if the series is ambiguous. Never interpret a failed or incomplete query as an empty/free calendar.
 
 ## Create
 
@@ -60,7 +60,7 @@ One occurrence, including any stored exception for that original time:
 {"calendar_id":"CALENDAR_ID","event_id":"MASTER_EVENT_ID","expected_revision":"CURRENT_REVISION","occurrence":"2026-10-12T19:00:00+03:00","send_cancellation_notice":false}
 ```
 
-Use `scope: "future"` with the same occurrence to remove that occurrence and every later one. Use `scope: "all"` and omit `occurrence` to remove the entire series and its stored exceptions. A normal single deletion preserves Friday and later weeks. Future/all scope deliberately does not. Read a fresh master revision before every call. A batch error can mean partial application: inspect the series before retrying.
+Pass the master ID and its latest revision. Keep the original `occurrence` value even when the displayed time changed. Use `scope: "future"` to remove the selected and later original slots. If an edit moves the selected slot or moves an occurrence across the cutoff, the server refuses the batch. Review those exceptions individually before trying again. Use `scope: "all"` and omit `occurrence` to remove the entire series and its stored exceptions. A normal single deletion preserves Friday and later weeks. Future/all scope deliberately does not. Read a fresh master revision before every call. A batch error can mean partial application: inspect the series before retrying.
 
 ## Proton-account guests
 

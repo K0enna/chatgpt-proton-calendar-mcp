@@ -26,6 +26,7 @@ type Event struct {
 	Attendees         []Attendee `json:"attendees,omitempty"`
 	AttendeesComplete bool       `json:"attendees_complete"`
 
+	SeriesEventID  string `json:"series_event_id,omitempty"`
 	ID             string `json:"id"`
 	CalendarID     string `json:"calendar_id"`
 	UID            string `json:"uid"`
@@ -272,6 +273,9 @@ func recurrence(c *ical.Component, s, to time.Time, loc *time.Location) (*rrule.
 func expand(ctx context.Context, stored []opened, from, to time.Time, loc *time.Location) ([]Event, error) {
 	var result []Event
 	overrides := map[string]bool{}
+	// A stored exception has its own ID and revision. Supply the series ID
+	// only when a single verified master is in this calendar's result set.
+	masters := map[string]string{}
 	for _, e := range stored {
 		if p := e.model.Props.Get("RECURRENCE-ID"); p != nil {
 			if p.Params.Get("RANGE") != "" {
@@ -282,6 +286,12 @@ func expand(ctx context.Context, stored []opened, from, to time.Time, loc *time.
 				return nil, errors.New("invalid recurrence override")
 			}
 			overrides[prop(e.model, "UID")+"/"+d.UTC().Format(time.RFC3339)] = true
+		} else if e.event.UID != "" && (prop(e.model, "RRULE") != "" || len(e.model.Props.Values("RDATE")) != 0) {
+			id := e.event.ID
+			if _, exists := masters[e.event.UID]; exists || !e.event.Verified {
+				id = ""
+			}
+			masters[e.event.UID] = id
 		}
 	}
 	for _, e := range stored {
@@ -298,6 +308,9 @@ func expand(ctx context.Context, stored []opened, from, to time.Time, loc *time.
 				if p := e.model.Props.Get("RECURRENCE-ID"); p != nil {
 					d, _ := p.DateTime(loc)
 					v.Occurrence = d.Format(time.RFC3339)
+					if v.Verified {
+						v.SeriesEventID = masters[v.UID]
+					}
 				}
 				result = append(result, v)
 			}
